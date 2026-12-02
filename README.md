@@ -2,7 +2,7 @@
 
 [![Autonomous Synthesis](https://img.shields.io/badge/Synthesized%20By-sovLoop%20(Stealth)-0A66C2?style=for-the-badge)](#how-this-pipeline-was-built)
 [![Foundation LLM](https://img.shields.io/badge/Model-qwen3.5%3A9b-111827?style=for-the-badge)](#how-this-pipeline-was-built)
-[![Validation](https://img.shields.io/badge/5--Fold%20OOF-MAE%201.00144-059669?style=for-the-badge)](#verified-validation-benchmark)
+[![Validation](https://img.shields.io/badge/5--Fold%20OOF-MAE%200.85043-059669?style=for-the-badge)](#verified-validation-benchmark)
 [![Security](https://img.shields.io/badge/Zero--Pickle-CWE--502%20Compliant-374151?style=for-the-badge)](#governance--production-guarantees)
 [![Kaggle Public Notebook](https://img.shields.io/badge/Kaggle%20Notebook-Public%20Kernel-20BEFF?style=for-the-badge)](https://www.kaggle.com/code/stefanoclss/google-brain-ventilator-pressure-prediction)
 [![Kaggle Challenge](https://img.shields.io/badge/Challenge-Benchmark-0284C7?style=for-the-badge)](https://www.kaggle.com/competitions/ventilator-pressure-prediction)
@@ -36,9 +36,9 @@ Production data science teams need pipelines that are not only accurate, but **r
 | **Challenge / Dataset** | **Google Brain - Ventilator Pressure Prediction** (`ventilator-pressure-prediction`) |
 | **Target Variable (`y`)** | `pressure` (`regression`) |
 | **Evaluation KPI** | `MAE` (Lower is better) |
-| **Baseline 5-Fold OOF Score** | `2.65590` |
-| **Champion 5-Fold OOF Score** | **`1.00144`** (`+1.65446` verified lift vs. baseline) |
-| **Cross-Fold Stability (Std. Dev.)** | `±0.04326` across `5` strict folds |
+| **Baseline 5-Fold OOF Score** | `2.47352` |
+| **Champion 5-Fold OOF Score** | **`0.85043`** (`+1.62309` verified lift vs. baseline) |
+| **Cross-Fold Stability (Std. Dev.)** | `±0.02330` across `5` strict folds |
 | **Synthesis LLM** | `qwen3.5:9b` (via **sovLoop**) |
 
 ---
@@ -49,9 +49,10 @@ Every individual model inside the unrestricted ensemble is benchmarked independe
 
 | Model Family (`key`) | Standalone Val Score | Mean Fold Fit | Mean Fold Inference | Ensemble Weight | Deployment Role |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Multi-Target Chained Specialist GBDT** (`mt_specialist`) | `1.03174 ± 0.03642` | `80682.0 ms` | `1004.77 ms` | `50.8%` | `Best Solo Accuracy` |
-| **Optuna XGBoost** (`xgb`) | `1.05664 ± 0.05241` | `18993.5 ms` | `55.92 ms` | `25.0%` | `Fastest Low-Latency` |
-| **Optuna LightGBM** (`lgbm`) | `1.07535 ± 0.05776` | `16369.4 ms` | `327.11 ms` | `24.2%` | `Active Ensemble Member` |
+| **Optuna XGBoost** (`xgb`) | `0.87315 ± 0.02038` | `44785.4 ms` | `159.61 ms` | `42.2%` | `Best Solo + Fastest SLA` |
+| **Optuna LightGBM** (`lgbm`) | `0.89051 ± 0.02343` | `29391.6 ms` | `565.40 ms` | `27.7%` | `Active Ensemble Member` |
+| **Multi-Target Chained Specialist GBDT** (`mt_specialist`) | `0.89592 ± 0.02798` | `112218.7 ms` | `1464.59 ms` | `30.1%` | `Active Ensemble Member` |
+| **GPU 1D Conv+BiGRU Sequence Head** (`seq1d_reg`) | `1.46816 ± 0.08994` | `4461.9 ms` | `200.20 ms` | `0.0%` | `Standby Candidate` |
 
 ---
 
@@ -61,10 +62,10 @@ Every row below corresponds to a verified out-of-fold promotion recorded as an *
 
 | Iteration | Module Evolved | Active Synthesis Operations | 5-Fold OOF `MAE` | Lift | Engineering Rationale |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gen 0** | `scaffold` | Baseline initialization | `2.65590` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
-| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `seq_1d_bilstm_reg_head` | `1.07529` | `+1.58060` | [Reference Blueprint `ventilator_pressure_prediction_gold`] Google Brain Ventilator Pressure Prediction — RC Lung Physics + 1D Sequence BiGRU/GBDT... |
-| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `xgb_optuna_tuned` | `1.03332` | `+0.04198` | [Improve Reference `ventilator_pressure_prediction_gold`] Combine GPU 1D Conv+BiGRU breath-sequence model with L1 LightGBM and XGBoost. |
-| **Gen 3** | `pipeline/models.py` | `lgbm_optuna_tuned`, `xgb_optuna_tuned`, `multitarget_specialist_gbdt` | `1.00144` | `+0.03188` | [Phase-2 Neural/Foundation Extension 1/13] Add `multitarget_specialist_gbdt` onto Phase-1 champion & reweight OOF blend |
+| **Gen 0** | `scaffold` | Baseline initialization | `2.47352` | `baseline` | Deterministic 5-fold leak-free baseline anchor |
+| **Gen 1** | `pipeline/models.py` | `lgbm_optuna_tuned`, `seq_1d_bilstm_reg_head` | `0.89049` | `+1.58302` | [Reference Blueprint `ventilator_pressure_prediction_gold`] Google Brain Ventilator Pressure Prediction — RC Lung Physics + 1D Sequence BiGRU/GBDT... |
+| **Gen 2** | `pipeline/models.py` | `lgbm_optuna_tuned`, `xgb_optuna_tuned`, `seq_1d_bilstm_reg_head` | `0.85924` | `+0.03126` | [Improve Reference `ventilator_pressure_prediction_gold`] Combine GPU 1D Conv+BiGRU breath-sequence model with L1 LightGBM and XGBoost. |
+| **Gen 3** | `pipeline/models.py` | `lgbm_optuna_tuned`, `xgb_optuna_tuned`, `seq_1d_bilstm_reg_head`, `multitarget_specialist_gbdt` | `0.85043` | `+0.00881` | [Phase-2 Neural/Foundation Extension 1/13] Add `multitarget_specialist_gbdt` onto Phase-1 champion & reweight OOF blend |
 
 ---
 
@@ -76,9 +77,9 @@ flowchart LR
     SPLIT --> PRE["1. Preprocessing: median_impute"]
     PRE --> FEAT["2. Features: row_summary_stats"]
     FEAT --> OBJ["3. Objective: standard_task_loss"]
-    OBJ --> M0["4. Ensemble: Multi-Target Chained Specialist GBDT (51%) + Optuna XGBoost (25%) + Optuna LightGBM (24%)"]
+    OBJ --> M0["4. Ensemble: Optuna XGBoost (42%) + Optuna LightGBM (28%) + Multi-Target Chained Specialist GBDT (30%)"]
     M0 --> POST["5. Post-Processing: clip_training_bounds"]
-    POST --> OUT["5-Fold OOF & Holdout (MAE = 1.00144)"]
+    POST --> OUT["5-Fold OOF & Holdout (MAE = 0.85043)"]
 ```
 
 | Deliverable | Role in Production Workflow |
